@@ -5,6 +5,7 @@ import { Hud } from "../ui/Hud.js";
 import { InputSystem, InputCommands } from "../systems/InputSystem.js";
 import { Player } from "../entities/Player.js";
 import { MovementSystem } from "../systems/MovementSystem.js";
+import { Camera } from "../rendering/Camera.js";
 
 export class Game {
   constructor({
@@ -25,18 +26,29 @@ export class Game {
       Number.isFinite(movementOptions.cellSize) && movementOptions.cellSize > 0
         ? movementOptions.cellSize
         : 48;
+    const viewportWidth = canvas?.width ?? cellSize;
+    const viewportHeight = canvas?.height ?? cellSize;
     const columns =
       movementOptions.columns ??
-      Math.max(1, Math.floor((canvas?.width ?? cellSize) / cellSize));
+      Math.max(1, Math.floor(viewportWidth / cellSize));
     const rows =
       movementOptions.rows ??
-      Math.max(1, Math.floor((canvas?.height ?? cellSize) / cellSize));
+      Math.max(1, Math.floor(viewportHeight / cellSize));
     this.movementSystem = new MovementSystem(this.player, {
       ...movementOptions,
       columns,
       rows,
       tiles: movementOptions.tiles ?? [],
     });
+    this.camera = new Camera({
+      viewportWidth,
+      viewportHeight,
+      levelWidth: columns * cellSize,
+      levelHeight: rows * cellSize,
+      cellSize,
+      followSpeed: movementOptions.cameraFollowSpeed ?? 8,
+    });
+    this.renderer.camera = this.camera;
 
     this.fixedTimestep =
       Number.isFinite(fixedTimestep) && fixedTimestep > 0
@@ -67,6 +79,7 @@ export class Game {
     this.renderer.initialize();
     this.hud.initialize();
     this.input.initialize();
+    this.camera.snapToTarget(this.player.position);
     document.addEventListener("visibilitychange", this.handleVisibilityChange);
     this.initialized = true;
   }
@@ -158,6 +171,7 @@ export class Game {
 
   fixedUpdate(deltaTime) {
     this.movementSystem.update(deltaTime, this.input);
+    this.camera.update(this.player.position, deltaTime);
     this.update(deltaTime);
   }
 
