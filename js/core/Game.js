@@ -1,18 +1,180 @@
 import { GameState } from "./GameState.js";
+import { GameModes } from "./GameState.js";
 import { Renderer } from "../rendering/Renderer.js";
 import { Hud } from "../ui/Hud.js";
 
 export class Game {
-  constructor({ canvas, uiRoot }) {
+  constructor({
+    canvas,
+    uiRoot,
+    fixedTimestep = 1000 / 60,
+    maxFrameTime = 250,
+  } = {}) {
     this.canvas = canvas;
     this.uiRoot = uiRoot;
     this.state = new GameState();
     this.renderer = new Renderer(canvas);
     this.hud = new Hud(uiRoot);
+
+    this.fixedTimestep =
+      Number.isFinite(fixedTimestep) && fixedTimestep > 0
+        ? fixedTimestep
+        : 1000 / 60;
+    this.fixedTimeStep = this.fixedTimestep;
+    this.maxFrameTime =
+      Number.isFinite(maxFrameTime) && maxFrameTime > 0
+        ? maxFrameTime
+        : 250;
+    this.accumulator = 0;
+    this.lastTimestamp = null;
+    this.deltaTime = 0;
+    this.animationFrameId = null;
+    this.running = false;
+    this.initialized = false;
+    this.modeBeforeVisibilityPause = null;
+
+    this.frame = this.frame.bind(this);
+    this.handleVisibilityChange = this.handleVisibilityChange.bind(this);
   }
 
   initialize() {
+    if (this.initialized) {
+      return;
+    }
+
     this.renderer.initialize();
     this.hud.initialize();
+    document.addEventListener("visibilitychange", this.handleVisibilityChange);
+    this.initialized = true;
+  }
+
+  start() {
+    this.initialize();
+
+    if (this.running) {
+      return;
+    }
+
+    if (this.state.mode === GameModes.LOADING) {
+      this.state.setMode(GameModes.PLAYING);
+    }
+
+    this.running = true;
+    this.accumulator = 0;
+    this.lastTimestamp = null;
+    this.animationFrameId = requestAnimationFrame(this.frame);
+  }
+
+  stop() {
+    this.running = false;
+    this.accumulator = 0;
+    this.lastTimestamp = null;
+
+    if (
+      this.animationFrameId !== null &&
+      typeof cancelAnimationFrame === "function"
+    ) {
+      cancelAnimationFrame(this.animationFrameId);
+      this.animationFrameId = null;
+    } else {
+      this.animationFrameId = null;
+    }
+  }
+
+  destroy() {
+    this.stop();
+
+    if (this.initialized) {
+      document.removeEventListener("visibilitychange", this.handleVisibilityChange);
+      this.initialized = false;
+    }
+
+    this.renderer.destroy();
+  }
+
+  frame(timestamp) {
+    if (!this.running) {
+      return;
+    }
+
+    if (this.lastTimestamp === null) {
+      this.lastTimestamp = timestamp;
+    }
+
+    const elapsedMilliseconds = Math.min(
+      timestamp - this.lastTimestamp,
+      this.maxFrameTime,
+    );
+    this.lastTimestamp = timestamp;
+    this.deltaTime = elapsedMilliseconds / 1000;
+
+    if (this.state.mode === GameModes.PLAYING) {
+      this.accumulator += elapsedMilliseconds;
+
+      while (this.accumulator >= this.fixedTimestep) {
+        const fixedDeltaTime = this.fixedTimestep / 1000;
+        this.fixedUpdate(fixedDeltaTime);
+        this.accumulator -= this.fixedTimestep;
+      }
+    } else {
+      this.accumulator = 0;
+    }
+
+    const interpolationAlpha =
+      this.fixedTimestep > 0
+        ? Math.min(this.accumulator / this.fixedTimestep, 1)
+        : 0;
+
+    this.render(interpolationAlpha);
+    this.animationFrameId = requestAnimationFrame(this.frame);
+  }
+
+  fixedUpdate(deltaTime) {
+    this.update(deltaTime);
+  }
+
+  update(deltaTime) {
+    void deltaTime;
+  }
+
+  render(interpolationAlpha = 0) {
+    this.renderer.render(interpolationAlpha);
+  }
+
+  pause() {
+    if (this.state.mode !== GameModes.PLAYING) {
+      return;
+    }
+
+    this.state.setMode(GameModes.PAUSED);
+    this.accumulator = 0;
+  }
+
+  resume() {
+    if (this.state.mode !== GameModes.PAUSED) {
+      return;
+    }
+
+    this.state.setMode(GameModes.PLAYING);
+    this.lastTimestamp = null;
+    this.accumulator = 0;
+  }
+
+  handleVisibilityChange() {
+    if (document.hidden) {
+      if (
+        this.state.mode === GameModes.PLAYING &&
+        this.modeBeforeVisibilityPause === null
+      ) {
+        this.modeBeforeVisibilityPause = GameModes.PLAYING;
+        this.pause();
+      }
+      return;
+    }
+
+    if (this.modeBeforeVisibilityPause === GameModes.PLAYING) {
+      this.modeBeforeVisibilityPause = null;
+      this.resume();
+    }
   }
 }

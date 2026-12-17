@@ -16,6 +16,10 @@ export class GameState {
       throw new Error(`Unknown game mode: ${mode}`);
     }
 
+    if (mode === this.mode) {
+      return;
+    }
+
     this.mode = mode;
   }
 }

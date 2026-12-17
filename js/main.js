@@ -9,3 +9,8 @@ const game = new Game({
 });
 
 game.initialize();
+game.start();
+
+window.addEventListener("pagehide", () => {
+  game.destroy();
+});
