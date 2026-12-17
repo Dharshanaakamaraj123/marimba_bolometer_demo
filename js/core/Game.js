@@ -35,6 +35,7 @@ export class Game {
       ...movementOptions,
       columns,
       rows,
+      tiles: movementOptions.tiles ?? [],
     });
 
     this.fixedTimestep =

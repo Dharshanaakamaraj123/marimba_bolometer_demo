@@ -7,6 +7,7 @@ export class MovementSystem {
       columns = 1,
       rows = 1,
       cellsPerSecond = 5,
+      tiles = [],
     } = {},
   ) {
     if (!player?.position) {
@@ -29,6 +30,7 @@ export class MovementSystem {
     this.columns = columns;
     this.rows = rows;
     this.cellsPerSecond = cellsPerSecond;
+    this.tiles = tiles;
     this.target = null;
 
     this.player.position.x = this.clamp(
@@ -84,11 +86,26 @@ export class MovementSystem {
       return false;
     }
 
+    const nextX = axis === "x" ? nextValue : this.player.position.x;
+    const nextY = axis === "y" ? nextValue : this.player.position.y;
+    if (this.isBlockedAt(nextX, nextY)) {
+      return false;
+    }
+
     this.target = {
       axis,
       value: nextValue,
     };
     return true;
+  }
+
+  isBlockedAt(x, y) {
+    return this.tiles.some(
+      (tile) =>
+        tile.x === x &&
+        tile.y === y &&
+        (tile.solid === true || tile.crumbled === true),
+    );
   }
 
   getDirection(input) {
