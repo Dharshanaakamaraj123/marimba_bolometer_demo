@@ -1,8 +1,12 @@
+import { AmphitheaterRenderer } from "./AmphitheaterRenderer.js";
+
 export class Renderer {
-  constructor(canvas, camera = null) {
+  constructor(canvas, camera = null, level = null) {
     this.canvas = canvas;
     this.camera = camera;
+    this.level = level;
     this.context = canvas?.getContext("2d") ?? null;
+    this.amphitheaterRenderer = null;
   }
 
   initialize() {
@@ -12,6 +16,13 @@ export class Renderer {
 
     if (!this.context) {
       return;
+    }
+
+    if (this.level) {
+      this.amphitheaterRenderer = new AmphitheaterRenderer(
+        this.context,
+        this.level,
+      );
     }
 
     this.context.fillStyle = "#09070d";
@@ -31,6 +42,7 @@ export class Renderer {
 
     try {
       this.camera?.applyTransform(this.context);
+      this.amphitheaterRenderer?.render();
     } finally {
       this.context.restore();
     }
@@ -38,5 +50,6 @@ export class Renderer {
 
   destroy() {
     this.context = null;
+    this.amphitheaterRenderer = null;
   }
 }

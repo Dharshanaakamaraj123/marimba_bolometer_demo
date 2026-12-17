@@ -18,7 +18,6 @@ export class Game {
     this.canvas = canvas;
     this.uiRoot = uiRoot;
     this.state = new GameState();
-    this.renderer = new Renderer(canvas);
     this.hud = new Hud(uiRoot);
     this.input = new InputSystem();
     this.player = new Player();
@@ -48,7 +47,12 @@ export class Game {
       cellSize,
       followSpeed: movementOptions.cameraFollowSpeed ?? 8,
     });
-    this.renderer.camera = this.camera;
+    this.renderer = new Renderer(canvas, this.camera, {
+      columns,
+      rows,
+      cellSize,
+      tiles: this.movementSystem.tiles,
+    });
 
     this.fixedTimestep =
       Number.isFinite(fixedTimestep) && fixedTimestep > 0
