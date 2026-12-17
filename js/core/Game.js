@@ -3,6 +3,8 @@ import { GameModes } from "./GameState.js";
 import { Renderer } from "../rendering/Renderer.js";
 import { Hud } from "../ui/Hud.js";
 import { InputSystem, InputCommands } from "../systems/InputSystem.js";
+import { Player } from "../entities/Player.js";
+import { MovementSystem } from "../systems/MovementSystem.js";
 
 export class Game {
   constructor({
@@ -10,6 +12,7 @@ export class Game {
     uiRoot,
     fixedTimestep = 1000 / 60,
     maxFrameTime = 250,
+    movementOptions = {},
   } = {}) {
     this.canvas = canvas;
     this.uiRoot = uiRoot;
@@ -17,6 +20,22 @@ export class Game {
     this.renderer = new Renderer(canvas);
     this.hud = new Hud(uiRoot);
     this.input = new InputSystem();
+    this.player = new Player();
+    const cellSize =
+      Number.isFinite(movementOptions.cellSize) && movementOptions.cellSize > 0
+        ? movementOptions.cellSize
+        : 48;
+    const columns =
+      movementOptions.columns ??
+      Math.max(1, Math.floor((canvas?.width ?? cellSize) / cellSize));
+    const rows =
+      movementOptions.rows ??
+      Math.max(1, Math.floor((canvas?.height ?? cellSize) / cellSize));
+    this.movementSystem = new MovementSystem(this.player, {
+      ...movementOptions,
+      columns,
+      rows,
+    });
 
     this.fixedTimestep =
       Number.isFinite(fixedTimestep) && fixedTimestep > 0
@@ -101,7 +120,6 @@ export class Game {
       return;
     }
 
-    this.input.updateFrame();
     this.processInput();
 
     if (this.lastTimestamp === null) {
@@ -133,10 +151,12 @@ export class Game {
         : 0;
 
     this.render(interpolationAlpha);
+    this.input.updateFrame();
     this.animationFrameId = requestAnimationFrame(this.frame);
   }
 
   fixedUpdate(deltaTime) {
+    this.movementSystem.update(deltaTime, this.input);
     this.update(deltaTime);
   }
 
