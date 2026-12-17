@@ -2,6 +2,7 @@ import { GameState } from "./GameState.js";
 import { GameModes } from "./GameState.js";
 import { Renderer } from "../rendering/Renderer.js";
 import { Hud } from "../ui/Hud.js";
+import { InputSystem, InputCommands } from "../systems/InputSystem.js";
 
 export class Game {
   constructor({
@@ -15,6 +16,7 @@ export class Game {
     this.state = new GameState();
     this.renderer = new Renderer(canvas);
     this.hud = new Hud(uiRoot);
+    this.input = new InputSystem();
 
     this.fixedTimestep =
       Number.isFinite(fixedTimestep) && fixedTimestep > 0
@@ -44,6 +46,7 @@ export class Game {
 
     this.renderer.initialize();
     this.hud.initialize();
+    this.input.initialize();
     document.addEventListener("visibilitychange", this.handleVisibilityChange);
     this.initialized = true;
   }
@@ -86,6 +89,7 @@ export class Game {
 
     if (this.initialized) {
       document.removeEventListener("visibilitychange", this.handleVisibilityChange);
+      this.input.destroy();
       this.initialized = false;
     }
 
@@ -96,6 +100,9 @@ export class Game {
     if (!this.running) {
       return;
     }
+
+    this.input.updateFrame();
+    this.processInput();
 
     if (this.lastTimestamp === null) {
       this.lastTimestamp = timestamp;
@@ -135,6 +142,18 @@ export class Game {
 
   update(deltaTime) {
     void deltaTime;
+  }
+
+  processInput() {
+    if (!this.input.wasPressed(InputCommands.PAUSE)) {
+      return;
+    }
+
+    if (this.state.mode === GameModes.PLAYING) {
+      this.pause();
+    } else if (this.state.mode === GameModes.PAUSED) {
+      this.resume();
+    }
   }
 
   render(interpolationAlpha = 0) {
