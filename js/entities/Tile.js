@@ -6,5 +6,6 @@ export class Tile {
     this.solid = solid;
     this.occupied = false;
     this.crumbled = false;
+    this.crumbleTimeRemaining = null;
   }
 }

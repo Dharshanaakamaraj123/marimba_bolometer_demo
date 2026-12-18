@@ -47,14 +47,15 @@ export class MovementSystem {
 
   update(deltaTime, input) {
     if (!Number.isFinite(deltaTime) || deltaTime <= 0 || !input) {
-      return;
+      return [];
     }
 
     let remainingDistance = this.cellsPerSecond * deltaTime;
+    const enteredTiles = [];
 
     while (remainingDistance > 0) {
       if (!this.target && !this.beginNextStep(input)) {
-        return;
+        return enteredTiles;
       }
 
       const axis = this.target.axis;
@@ -68,8 +69,14 @@ export class MovementSystem {
       if (movement === Math.abs(distance)) {
         this.player.position[axis] = this.target.value;
         this.target = null;
+        enteredTiles.push({
+          x: this.player.position.x,
+          y: this.player.position.y,
+        });
       }
     }
+
+    return enteredTiles;
   }
 
   beginNextStep(input) {

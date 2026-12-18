@@ -5,6 +5,7 @@ import { Hud } from "../ui/Hud.js";
 import { InputSystem, InputCommands } from "../systems/InputSystem.js";
 import { Player } from "../entities/Player.js";
 import { MovementSystem } from "../systems/MovementSystem.js";
+import { TileSystem } from "../systems/TileSystem.js";
 import { Camera } from "../rendering/Camera.js";
 
 export class Game {
@@ -39,6 +40,7 @@ export class Game {
       rows,
       tiles: movementOptions.tiles ?? [],
     });
+    this.tileSystem = new TileSystem(this.movementSystem.tiles);
     this.camera = new Camera({
       viewportWidth,
       viewportHeight,
@@ -174,7 +176,8 @@ export class Game {
   }
 
   fixedUpdate(deltaTime) {
-    this.movementSystem.update(deltaTime, this.input);
+    const enteredTiles = this.movementSystem.update(deltaTime, this.input);
+    this.tileSystem.update(deltaTime, this.player, enteredTiles);
     this.camera.update(this.player.position, deltaTime);
     this.update(deltaTime);
   }
