@@ -186,6 +186,8 @@ The dampener state contains:
 
 Dampener timing is based on level-provided timing data or elapsed game time. It must support GDD feedback for dampened and accepted pitches.
 
+The initial game uses a repeating 2-second cycle with a 0.5-second off-beat window beginning 0.75 seconds into each cycle. The dampener advances only during fixed gameplay updates. Pitch keys pressed in the active window are rejected by the bolometer; the HUD reports active/clear timing and accepted/dampened pitch results.
+
 ## 6. Game Loop
 
 The game loop should use `requestAnimationFrame` and fixed gameplay update intervals where practical.

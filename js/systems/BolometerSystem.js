@@ -22,7 +22,7 @@ export class BolometerSystem {
     this.pulseActive = this.pulseTimeRemaining > 0;
   }
 
-  pulse(position, heatSourceSystem, pitchId) {
+  pulse(position, heatSourceSystem, pitchId, { dampened = false } = {}) {
     if (!heatSourceSystem || typeof heatSourceSystem.getResponses !== "function") {
       throw new TypeError("Bolometer pulse requires a heat source system");
     }
@@ -31,12 +31,29 @@ export class BolometerSystem {
       throw new TypeError("Bolometer pulse requires a pitch identifier");
     }
 
+    if (dampened) {
+      this.lastFeedback = {
+        pitchId,
+        signalStrength: 0,
+        direction: null,
+        newlyDetectedSources: [],
+        detectedCount: heatSourceSystem.getDetectedSources().length,
+        status: "dampened",
+        accepted: false,
+      };
+      this.pulseTimeRemaining = 0;
+      this.pulseActive = false;
+      return this.lastFeedback;
+    }
+
     const responses = heatSourceSystem.getResponses(position);
     const newlyDetectedSources = [];
 
     for (const response of responses) {
-      if (response.strength >= HEAT_SOURCE_DETECTION_THRESHOLD &&
-          heatSourceSystem.detect(response.source)) {
+      if (
+        response.strength >= HEAT_SOURCE_DETECTION_THRESHOLD &&
+        heatSourceSystem.detect(response.source)
+      ) {
         newlyDetectedSources.push(response.source);
       }
     }
@@ -59,6 +76,7 @@ export class BolometerSystem {
           : signalStrength >= MINIMUM_DIRECTION_STRENGTH
             ? "signal"
             : "no-signal",
+      accepted: true,
     };
 
     this.pulseTimeRemaining = PULSE_DURATION_SECONDS;

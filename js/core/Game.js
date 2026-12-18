@@ -8,6 +8,7 @@ import { MovementSystem } from "../systems/MovementSystem.js";
 import { TileSystem } from "../systems/TileSystem.js";
 import { BolometerSystem } from "../systems/BolometerSystem.js";
 import { HeatSourceSystem } from "../systems/HeatSourceSystem.js";
+import { DampenerSystem } from "../systems/DampenerSystem.js";
 import { Camera } from "../rendering/Camera.js";
 
 export class Game {
@@ -46,6 +47,7 @@ export class Game {
     this.tileSystem = new TileSystem(this.movementSystem.tiles);
     this.heatSourceSystem = new HeatSourceSystem(heatSources);
     this.bolometerSystem = new BolometerSystem();
+    this.dampenerSystem = new DampenerSystem();
     this.pendingPitches = [];
     this.lastBolometerFeedback = null;
     this.camera = new Camera({
@@ -92,6 +94,7 @@ export class Game {
 
     this.renderer.initialize();
     this.hud.initialize(this.heatSourceSystem.heatSources.length);
+    this.hud.updateDampener(this.dampenerSystem.inDampenerWindow);
     this.input.initialize();
     this.camera.snapToTarget(this.player.position);
     document.addEventListener("visibilitychange", this.handleVisibilityChange);
@@ -184,6 +187,8 @@ export class Game {
   }
 
   fixedUpdate(deltaTime) {
+    this.dampenerSystem.update(deltaTime);
+    this.hud.updateDampener(this.dampenerSystem.inDampenerWindow);
     const enteredTiles = this.movementSystem.update(deltaTime, this.input);
     this.tileSystem.update(deltaTime, this.player, enteredTiles);
     this.bolometerSystem.update(deltaTime);
@@ -193,6 +198,7 @@ export class Game {
         this.player.position,
         this.heatSourceSystem,
         pitchId,
+        { dampened: this.dampenerSystem.inDampenerWindow },
       );
       this.hud.updateBolometer(
         this.lastBolometerFeedback,
