@@ -1,9 +1,10 @@
 export class AmphitheaterRenderer {
-  constructor(context, { columns, rows, cellSize, tiles = [] }) {
+  constructor(context, { columns, rows, cellSize, tiles = [], heatSources = [] }) {
     this.context = context;
     this.columns = columns;
     this.rows = rows;
     this.cellSize = cellSize;
+    this.heatSources = heatSources;
     this.tiles = new Map(
       tiles.map((tile) => [`${tile.x},${tile.y}`, tile]),
     );
@@ -14,6 +15,40 @@ export class AmphitheaterRenderer {
       for (let x = 0; x < this.columns; x += 1) {
         this.renderTile(x, y, this.tiles.get(`${x},${y}`));
       }
+    }
+
+    this.renderDetectedHeatSources();
+  }
+
+  renderDetectedHeatSources() {
+    for (const source of this.heatSources) {
+      if (!source.detected && source.hidden !== false) {
+        continue;
+      }
+
+      const { context, cellSize } = this;
+      const centerX = (source.position.x + 0.5) * cellSize;
+      const centerY = (source.position.y + 0.5) * cellSize;
+      const radius = cellSize * 0.2;
+
+      context.save();
+      context.shadowColor = "#ff744f";
+      context.shadowBlur = cellSize * 0.25;
+      context.fillStyle = "#ff744f";
+      context.beginPath();
+      context.arc(centerX, centerY, radius, 0, Math.PI * 2);
+      context.fill();
+      context.strokeStyle = "#ffe1aa";
+      context.lineWidth = Math.max(2, cellSize * 0.05);
+      context.beginPath();
+      context.arc(centerX, centerY, radius * 1.6, 0, Math.PI * 2);
+      context.stroke();
+      context.fillStyle = "#fff4d8";
+      context.font = `bold ${Math.max(10, cellSize * 0.24)}px sans-serif`;
+      context.textAlign = "left";
+      context.textBaseline = "middle";
+      context.fillText("HEAT SOURCE", centerX + radius * 1.8, centerY);
+      context.restore();
     }
   }
 

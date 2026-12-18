@@ -157,11 +157,11 @@ Stable tiles do not start or maintain a crumble timer.
 Each heat-source record contains:
 
 - Position.
-- Hidden or discoverable state.
+- Hidden, detected, or discoverable state.
 - Bolometer response strength or distance-derived feedback.
 - Confirmed or connected state.
 
-Discovery and connection are separate state transitions. A detected source may become visible or observable, but it is only connected after the GDD-required player position and context action succeed.
+Bolometer signal strength is derived from Euclidean distance and grows as the player approaches a source. A pulse with a strength of at least `0.5` marks the source detected and reveals its map marker; detection does not confirm or connect it.
 
 ### 5.4 Bolometer State
 
@@ -174,7 +174,7 @@ The bolometer state contains:
 - Current response direction when available.
 - Confirmed or connected sources.
 
-The architecture does not prescribe pitch count or pitch meaning.
+Pitch keys send fixed-update pulses. The HUD reports signal strength and direction, while detected sources are marked visibly in the amphitheater. The architecture does not prescribe pitch count or pitch meaning.
 
 ### 5.5 Dampener State
 

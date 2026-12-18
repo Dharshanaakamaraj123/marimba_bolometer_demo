@@ -6,6 +6,8 @@ import { InputSystem, InputCommands } from "../systems/InputSystem.js";
 import { Player } from "../entities/Player.js";
 import { MovementSystem } from "../systems/MovementSystem.js";
 import { TileSystem } from "../systems/TileSystem.js";
+import { BolometerSystem } from "../systems/BolometerSystem.js";
+import { HeatSourceSystem } from "../systems/HeatSourceSystem.js";
 import { Camera } from "../rendering/Camera.js";
 
 export class Game {
@@ -15,6 +17,7 @@ export class Game {
     fixedTimestep = 1000 / 60,
     maxFrameTime = 250,
     movementOptions = {},
+    heatSources = [],
   } = {}) {
     this.canvas = canvas;
     this.uiRoot = uiRoot;
@@ -41,6 +44,10 @@ export class Game {
       tiles: movementOptions.tiles ?? [],
     });
     this.tileSystem = new TileSystem(this.movementSystem.tiles);
+    this.heatSourceSystem = new HeatSourceSystem(heatSources);
+    this.bolometerSystem = new BolometerSystem();
+    this.pendingPitches = [];
+    this.lastBolometerFeedback = null;
     this.camera = new Camera({
       viewportWidth,
       viewportHeight,
@@ -54,6 +61,7 @@ export class Game {
       rows,
       cellSize,
       tiles: this.movementSystem.tiles,
+      heatSources: this.heatSourceSystem.heatSources,
     });
 
     this.fixedTimestep =
@@ -83,7 +91,7 @@ export class Game {
     }
 
     this.renderer.initialize();
-    this.hud.initialize();
+    this.hud.initialize(this.heatSourceSystem.heatSources.length);
     this.input.initialize();
     this.camera.snapToTarget(this.player.position);
     document.addEventListener("visibilitychange", this.handleVisibilityChange);
@@ -178,6 +186,21 @@ export class Game {
   fixedUpdate(deltaTime) {
     const enteredTiles = this.movementSystem.update(deltaTime, this.input);
     this.tileSystem.update(deltaTime, this.player, enteredTiles);
+    this.bolometerSystem.update(deltaTime);
+
+    for (const pitchId of this.pendingPitches.splice(0)) {
+      this.lastBolometerFeedback = this.bolometerSystem.pulse(
+        this.player.position,
+        this.heatSourceSystem,
+        pitchId,
+      );
+      this.hud.updateBolometer(
+        this.lastBolometerFeedback,
+        this.heatSourceSystem.getDetectedSources().length,
+        this.heatSourceSystem.heatSources.length,
+      );
+    }
+
     this.camera.update(this.player.position, deltaTime);
     this.update(deltaTime);
   }
@@ -187,14 +210,17 @@ export class Game {
   }
 
   processInput() {
-    if (!this.input.wasPressed(InputCommands.PAUSE)) {
+    if (this.input.wasPressed(InputCommands.PAUSE)) {
+      if (this.state.mode === GameModes.PLAYING) {
+        this.pause();
+      } else if (this.state.mode === GameModes.PAUSED) {
+        this.resume();
+      }
       return;
     }
 
     if (this.state.mode === GameModes.PLAYING) {
-      this.pause();
-    } else if (this.state.mode === GameModes.PAUSED) {
-      this.resume();
+      this.pendingPitches.push(...this.input.getPressedPitches());
     }
   }
 
@@ -208,6 +234,7 @@ export class Game {
     }
 
     this.state.setMode(GameModes.PAUSED);
+    this.pendingPitches.length = 0;
     this.accumulator = 0;
   }
 

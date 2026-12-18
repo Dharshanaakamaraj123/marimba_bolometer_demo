@@ -39,4 +39,19 @@ body {
   position: absolute;
   inset: 0;
   pointer-events: none;
+  padding: 1rem;
+  color: #fff4d8;
+  font-size: clamp(0.75rem, 1.5vw, 1rem);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-shadow: 0 1px 5px #09070d;
+}
+
+#game-ui:not(:empty) {
+  background: linear-gradient(
+    90deg,
+    rgb(9 7 13 / 92%),
+    rgb(9 7 13 / 35%) 75%,
+    transparent
+  );
 }
